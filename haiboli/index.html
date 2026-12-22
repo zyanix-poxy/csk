@@ -257,7 +257,42 @@ function useFullscreen(){
  const [isFs,setFs]=a.useState(false);
  const modeRef=a.useRef('none');
  const savedRef=a.useRef(null);
- const restorePseudo=a.useCallback(()=>{
+ const guardRef=a.useRef(null);
+ const lockFrameFill=a.useCallback((frame,pseudo)=>{
+  if(!frame)return;
+  if(pseudo){
+   frame.style.setProperty('position','fixed','important');
+   frame.style.setProperty('inset','0','important');
+   frame.style.setProperty('z-index','99999','important');
+  }
+  frame.style.setProperty('width','100vw','important');
+  frame.style.setProperty('height','100vh','important');
+  frame.style.setProperty('min-width','100vw','important');
+  frame.style.setProperty('min-height','100vh','important');
+  frame.style.setProperty('max-width','none','important');
+  frame.style.setProperty('max-height','none','important');
+  frame.style.setProperty('margin','0','important');
+  frame.style.setProperty('padding','0','important');
+  frame.style.setProperty('border','0','important');
+  frame.style.setProperty('border-radius','0','important');
+  frame.style.setProperty('box-shadow','none','important');
+  frame.style.setProperty('background','#0d1924','important');
+ },[]);
+ const startFrameGuard=a.useCallback((frame,pseudo)=>{
+  if(guardRef.current){guardRef.current.disconnect();guardRef.current=null;}
+  if(!frame||typeof MutationObserver==='undefined')return;
+  let busy=false;
+  const mo=new MutationObserver(()=>{
+   if(busy||modeRef.current==='none')return;
+   busy=true;
+   try{lockFrameFill(frame,pseudo)}catch{}
+   setTimeout(()=>{busy=false},30);
+  });
+  try{mo.observe(frame,{attributes:true,attributeFilter:['style']})}catch{}
+  guardRef.current=mo;
+ },[lockFrameFill]);
+ const restoreFrame=a.useCallback(()=>{
+  if(guardRef.current){guardRef.current.disconnect();guardRef.current=null;}
   const saved=savedRef.current;
   document.documentElement.removeAttribute('data-hb-fullscreen');
   if(!saved)return;
@@ -281,17 +316,26 @@ function useFullscreen(){
     if(doc)await doc.exitFullscreen();
    }catch{}
   }
-  restorePseudo();
   modeRef.current='none';
+  restoreFrame();
   setFs(false);
- },[restorePseudo]);
+ },[restoreFrame]);
  const enterFs=a.useCallback(async()=>{
   let frame=null;
   try{frame=window.frameElement||null}catch{}
+  const pDoc=(()=>{try{return window.parent?.document||null}catch{return null}})();
+  const mes=frame?.closest?.('.mes')||null;
+  if(frame&&!savedRef.current){
+   savedRef.current={frame,frameCss:frame.style.cssText,mes,mesCss:mes?mes.style.cssText:'',pBody:pDoc?.body||null,pBodyOverflow:pDoc?.body?.style.overflow||''};
+  }
   const target=frame||document.documentElement;
   if(target&&typeof target.requestFullscreen==='function'){
    try{
     await target.requestFullscreen();
+    if(frame){
+     lockFrameFill(frame,false);
+     startFrameGuard(frame,false);
+    }
     document.documentElement.dataset.hbFullscreen='true';
     modeRef.current='native';
     setFs(true);
@@ -300,21 +344,9 @@ function useFullscreen(){
   }
   if(frame){
    try{
-    const pDoc=window.parent?.document;
-    const mes=frame.closest?.('.mes')||null;
-    savedRef.current={frame,frameCss:frame.style.cssText,mes,mesCss:mes?mes.style.cssText:'',pBody:pDoc?.body||null,pBodyOverflow:pDoc?.body?.style.overflow||''};
     if(mes){mes.style.setProperty('z-index','99999','important');mes.style.setProperty('position','relative','important');}
-    frame.style.setProperty('position','fixed','important');
-    frame.style.setProperty('inset','0','important');
-    frame.style.setProperty('width','100vw','important');
-    frame.style.setProperty('height','100vh','important');
-    frame.style.setProperty('max-width','none','important');
-    frame.style.setProperty('max-height','none','important');
-    frame.style.setProperty('margin','0','important');
-    frame.style.setProperty('padding','0','important');
-    frame.style.setProperty('border','0','important');
-    frame.style.setProperty('z-index','99999','important');
-    frame.style.setProperty('background','#0d1924','important');
+    lockFrameFill(frame,true);
+    startFrameGuard(frame,true);
     if(pDoc?.body)pDoc.body.style.overflow='hidden';
     document.documentElement.dataset.hbFullscreen='true';
     modeRef.current='pseudo';
@@ -325,14 +357,14 @@ function useFullscreen(){
   document.documentElement.dataset.hbFullscreen='true';
   modeRef.current='pseudo';
   setFs(true);
- },[]);
+ },[lockFrameFill,startFrameGuard]);
  const toggleFs=a.useCallback(()=>{if(isFs)exitFs();else enterFs()},[isFs,enterFs,exitFs]);
  a.useEffect(()=>{
   const onFsChange=()=>{
    const active=Boolean(document.fullscreenElement||(()=>{try{return window.parent?.document?.fullscreenElement}catch{return null}})());
    if(!active&&modeRef.current==='native'){
-    document.documentElement.removeAttribute('data-hb-fullscreen');
     modeRef.current='none';
+    restoreFrame();
     setFs(false);
    }
   };
@@ -341,7 +373,7 @@ function useFullscreen(){
     ev.preventDefault();exitFs();
    }
   };
-  const onHide=()=>{if(modeRef.current==='pseudo')restorePseudo()};
+  const onHide=()=>{if(modeRef.current!=='none'){modeRef.current='none';restoreFrame()}};
   document.addEventListener('fullscreenchange',onFsChange);
   try{window.parent?.document?.addEventListener('fullscreenchange',onFsChange)}catch{}
   window.addEventListener('keydown',onKey);
@@ -351,9 +383,9 @@ function useFullscreen(){
    try{window.parent?.document?.removeEventListener('fullscreenchange',onFsChange)}catch{}
    window.removeEventListener('keydown',onKey);
    window.removeEventListener('pagehide',onHide);
-   if(modeRef.current==='pseudo')restorePseudo();
+   if(modeRef.current!=='none'){modeRef.current='none';restoreFrame()}
   };
- },[exitFs,restorePseudo]);
+ },[exitFs,restoreFrame]);
  return {isFs,toggleFs};
 }
 function FullscreenButton({isFs,onToggle}){
@@ -2126,15 +2158,43 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ui-focus);outli
 .adv-frame .sg-tools { right: 56px; }
 .adv-frame:has(.turn-panel[data-expanded="true"]) .hb-fs-btn { z-index: 46; }
 html[data-hb-fullscreen="true"],
-html[data-hb-fullscreen="true"] body {
+html[data-hb-fullscreen="true"] body,
+html:fullscreen,
+html:fullscreen body {
+  width: 100% !important;
   height: 100% !important;
   min-height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
   overflow: hidden !important;
 }
-html[data-hb-fullscreen="true"] #gal-app-root {
+html[data-hb-fullscreen="true"] #gal-app-root,
+html[data-hb-fullscreen="true"] .adv-viewport,
+html:fullscreen #gal-app-root,
+html:fullscreen .adv-viewport {
+  width: 100vw !important;
   height: 100vh !important;
   height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
   aspect-ratio: auto !important;
+}
+html[data-hb-fullscreen="true"] .adv-frame,
+html:fullscreen .adv-frame {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-hb-fullscreen="true"] .adv-actor:has(.cast-art),
+html:fullscreen .adv-actor:has(.cast-art) {
+  width: min(31cqw, 520px);
 }
 
 /* 回合末右侧格一分为二：左半「记录」 + 右半上下「上一楼 / 下一楼」 */
