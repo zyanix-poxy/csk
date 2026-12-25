@@ -3560,24 +3560,20 @@ function TitleNoticeModal({onClose,allowEarlyClose=false}){
  const [maxVisited,setMaxVisited]=a.useState(allowEarlyClose?2:0);
  const [dir,setDir]=a.useState('next');
  const steps=[
-  {code:'01',label:'免费声明'},
-  {code:'02',label:'素材免责'},
-  {code:'03',label:'设置指南'}
+  {code:'01',label:'声明'},
+  {code:'02',label:'设置指南'}
  ];
  const goPage=target=>{
-  if(target<0||target>2||target===pageIdx)return;
+  if(target<0||target>1||target===pageIdx)return;
   if(!allowEarlyClose&&target>maxVisited+1)return;
   setDir(target>pageIdx?'next':'prev');
   setPageIdx(target);
   if(target>maxVisited)setMaxVisited(target);
  };
- const canClose=allowEarlyClose||maxVisited>=2;
+ const canClose=allowEarlyClose||maxVisited>=1;
  const noticeSvg=k=>{
   const p={
-   shield:el(a.Fragment,null,el('path',{d:'M12 3 5 6v6c0 4.6 3 8 7 9.5 4-1.5 7-4.9 7-9.5V6l-7-3Z'}),el('path',{d:'m9 12 2 2 4-4'})),
    alert:el(a.Fragment,null,el('path',{d:'M12 4 3 19h18L12 4Z'}),el('path',{d:'M12 10v4'}),el('circle',{cx:'12',cy:'16.7',r:'.8',fill:'currentColor',stroke:'none'})),
-   art:el(a.Fragment,null,el('rect',{x:'3',y:'4',width:'18',height:'16',rx:'2'}),el('path',{d:'m3 16 5-5 4 4 3-3 6 6'}),el('circle',{cx:'16',cy:'8.5',r:'1.5'})),
-   music:el(a.Fragment,null,el('path',{d:'M9 17V6l11-2.5V15'}),el('circle',{cx:'6.5',cy:'17.5',r:'2.5'}),el('circle',{cx:'17.5',cy:'15.5',r:'2.5'})),
    api:el(a.Fragment,null,el('rect',{x:'3',y:'4',width:'18',height:'6',rx:'1.5'}),el('rect',{x:'3',y:'14',width:'18',height:'6',rx:'1.5'}),el('path',{d:'M7 7h.01M7 17h.01M11 7h6M11 17h6'})),
    spark:el(a.Fragment,null,el('path',{d:'M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1'}),el('circle',{cx:'12',cy:'12',r:'3.2'})),
    sliders:el(a.Fragment,null,el('path',{d:'M4 7h6m4 0h6M4 17h10m4 0h2'}),el('circle',{cx:'12',cy:'7',r:'2'}),el('circle',{cx:'16',cy:'17',r:'2'}))
@@ -3601,11 +3597,9 @@ function TitleNoticeModal({onClose,allowEarlyClose=false}){
     el('div',{className:'hb-tset-title'},
      el(TitleEmblemSvg,{className:'hb-tset-emblem'}),
      el('h3',null,'玩前必看'),
-     el('small',null,'0'+(pageIdx+1)+' / 03')
+     el('small',null,'0'+(pageIdx+1)+' / 02')
     ),
-    canClose
-     ?sgButton('sg-x',uiIcon('close'),onClose,{'aria-label':'关闭弹窗'})
-     :el('span',{className:'hb-ntc-lock-tip'},'三页看完才能关')
+    canClose&&sgButton('sg-x',uiIcon('close'),onClose,{'aria-label':'关闭弹窗'})
    ),
    el('nav',{className:'hb-ntc-steps','aria-label':'声明页签'},
     steps.map((st,i)=>{
@@ -3640,7 +3634,7 @@ function TitleNoticeModal({onClose,allowEarlyClose=false}){
        )
       ),
       el('div',{className:'hb-ntc-prose'},
-       el('h4',null,'非商业化免费声明'),
+       el('h4',null,'声明'),
        el('p',null,'这张卡《摧花》是 ',el('strong',null,'盐与月'),' 做的，',el('strong',null,'完全免费'),'，目前',el('strong',null,'只收录在类脑社区'),'。',el('strong',null,'商8分钱、偷8分钱、改8分钱'),'。')
       ),
       el('div',{className:'hb-ntc-alert'},
@@ -3652,33 +3646,6 @@ function TitleNoticeModal({onClose,allowEarlyClose=false}){
       )
      ),
      pageIdx===1&&el(a.Fragment,null,
-      el('div',{className:'hb-ntc-prose'},
-       el('h4',null,'非营利与素材免责'),
-       el('p',null,'这张卡就是一张纯粹的 ',el('strong',null,'AIRP 社区非营利性角色卡'),'，纯属用爱发电、免费分享，没有任何商业盈利目的。')
-      ),
-      el('div',{className:'hb-ntc-list'},
-       el('div',{className:'hb-ntc-item'},
-        el('span',{className:'hb-ntc-item-ico'},noticeSvg('art')),
-        el('div',{className:'hb-ntc-item-copy'},
-         el('strong',null,'AI 生成插图与立绘'),
-         el('p',null,'卡里的封面、场景图、人物立绘和演出插图基本都是 AI 生成后整理的，只用来玩的时候更有代入感，不涉及任何商用。')
-        )
-       ),
-       el('div',{className:'hb-ntc-item'},
-        el('span',{className:'hb-ntc-item-ico'},noticeSvg('music')),
-        el('div',{className:'hb-ntc-item-copy'},
-         el('strong',null,'背景音乐（BGM）'),
-         el('p',null,'卡里引用的几首外部 BGM 只是用来烘托剧情氛围，原曲版权都归原作者和原版权方所有。')
-        )
-       )
-      ),
-      el('div',{className:'hb-ntc-footnote'},
-       '如果卡里用到的图片、音乐或其他素材不小心冒犯到版权，或者原作者不希望被使用，麻烦通过 Discord 联系 ',
-       el('strong',null,'盐与月'),
-       '，看到后会第一时间删除或替换。'
-      )
-     ),
-     pageIdx===2&&el(a.Fragment,null,
       el('div',{className:'hb-ntc-prose hb-ntc-prose-tight'},
        el('h4',null,'开玩前的顺手设置'),
        el('p',null,'进剧情前可以先按自己设备和习惯调一下下面几项；进游戏之后随时也能点右下角手机里的「设置」和「音乐」再改。')
@@ -3720,9 +3687,9 @@ function TitleNoticeModal({onClose,allowEarlyClose=false}){
      onClick:()=>goPage(pageIdx-1)
     },deskIcon('prev'),'上一页'),
     el('div',{className:'hb-ntc-dots','aria-hidden':true},
-     [0,1,2].map(i=>el('i',{key:i,'data-active':i===pageIdx?'true':'false','data-done':i<=maxVisited?'true':'false'}))
+     [0,1].map(i=>el('i',{key:i,'data-active':i===pageIdx?'true':'false','data-done':i<=maxVisited?'true':'false'}))
     ),
-    pageIdx<2
+    pageIdx<1
      ?el('button',{type:'button',className:'hb-setup-go hb-ntc-next',onClick:()=>goPage(pageIdx+1)},'下一页',deskIcon('next'))
      :el('button',{type:'button',className:'hb-setup-go hb-ntc-done',onClick:onClose},deskIcon('check'),'看完了 · 进入游戏')
    )
@@ -6592,8 +6559,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ui-focus);outli
 .hb-ntc-mask{z-index:30;background:rgba(9,4,7,.74);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .hb-ntc-card{width:min(624px,96%);max-height:min(660px,94%);border:1px solid rgba(232,198,156,.46);border-top:1.5px solid rgba(242,210,168,.72);background:radial-gradient(ellipse 68% 42% at 14% 0%,rgba(148,22,48,.28),transparent 72%),linear-gradient(156deg,#1e0f16 0%,#13090e 58%,#1a0b12 100%);box-shadow:0 28px 80px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,234,210,.16)}
 .hb-ntc-head{padding:13px 20px}
-.hb-ntc-lock-tip{font-size:11px;font-weight:600;letter-spacing:.08em;padding:4px 10px;border-radius:999px;background:rgba(154,24,52,.28);border:1px solid rgba(226,192,152,.3);color:#f1d3ac}
-.hb-ntc-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:9px 20px;border-bottom:1px solid rgba(226,192,152,.14);background:rgba(10,5,8,.42)}
+.hb-ntc-steps{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;padding:9px 20px;border-bottom:1px solid rgba(226,192,152,.14);background:rgba(10,5,8,.42)}
 .hb-ntc-step{display:flex;align-items:center;justify-content:center;gap:7px;padding:7px 8px;border-radius:6px;border:1px solid rgba(226,192,152,.14);background:rgba(255,255,255,.025);color:rgba(218,194,176,.56);font-size:12px;font-weight:600;letter-spacing:.04em;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
 .hb-ntc-step small{font:700 10.5px/1 "Georgia","Times New Roman",serif;letter-spacing:.12em;color:rgba(226,192,152,.5)}
 .hb-ntc-step[data-state="done"]{border-color:rgba(226,192,152,.3);background:rgba(226,192,152,.07);color:#e9d5c2}
